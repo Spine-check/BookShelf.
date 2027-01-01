@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookShelf — Discover your next read</title>
+  <style>
+    :root { --ink:#202437; --muted:#687086; --paper:#f7f6f2; --card:#fff; --accent:#5b56c9; --line:#e7e5ed; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--ink); background:var(--paper); }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:18px 6%; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+    .logo { font-size:25px; font-weight:800; letter-spacing:-1px; }
+    .logo span { color:var(--accent); }
+    nav a { color:var(--ink); text-decoration:none; margin-left:18px; font-size:14px; font-weight:600; }
+    main { max-width:1050px; margin:32px auto; padding:0 20px; }
+    .hero { background:#eae9ff; border-radius:20px; padding:36px; margin-bottom:28px; }
+    .hero h1 { margin:0 0 10px; font-size:clamp(28px,5vw,42px); }
+    .hero p { color:#555878; margin:0 0 20px; }
+    input,select,textarea { width:100%; padding:12px; border:1px solid #d9d7e3; border-radius:9px; font:inherit; background:white; }
+    button { border:0; border-radius:9px; padding:11px 16px; cursor:pointer; font-weight:700; font-size:14px; }
+    .primary { color:white; background:var(--accent); }
+    .secondary { background:white; color:var(--ink); border:1px solid var(--line); }
+    .section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:28px 0 14px; }
+    .section-head h2 { margin:0; font-size:22px; }
+    .filters { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 18px; }
+    .filters button.active { background:var(--accent); color:white; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:14px; }
+    .book-card { display:flex; gap:14px; padding:15px; background:var(--card); border:1px solid var(--line); border-radius:14px; min-height:150px; }
+    .cover { width:82px; height:118px; object-fit:cover; border-radius:5px; background:#eeedf4; flex-shrink:0; }
+    .book-info { min-width:0; }
+    .book-info h3 { margin:2px 0 5px; font-size:16px; }
+    .author,.small { color:var(--muted); font-size:13px; }
+    .rating { color:#b77c13; margin:10px 0 3px; font-weight:700; }
+    .book-info button { margin-top:8px; padding:8px 11px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:22px; margin-top:30px; }
+    .panel h2 { margin:0 0 7px; }
+    .panel > p { color:var(--muted); margin-top:0; }
+    label { display:block; margin:14px 0 6px; font-size:14px; font-weight:700; }
+    textarea { min-height:115px; resize:vertical; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+    .reviews { margin-top:16px; }
+    .review { border-top:1px solid var(--line); padding:13px 0; }
+    .review strong { font-size:14px; }
+    .review p { margin:7px 0 0; line-height:1.5; }
+    .notice { background:#f4f3ff; border-radius:9px; padding:12px; color:#555878; font-size:13px; margin-top:15px; }
+    footer { text-align:center; color:var(--muted); padding:32px 15px; font-size:13px; }
+    @media(max-width:600px) { header { padding:15px 5%; } nav a { margin-left:9px; } .hero { padding:25px 20px; } .form-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">BookShelf<span>.</span></div>
+  <nav><a href="#books">Explore</a><a href="#add-review">Write a review</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Find your next great read.</h1>
+    <p>Discover books, check reader ratings and share what you think.</p>
+    <input id="search" type="search" placeholder="Search by book title or author..." aria-label="Search books">
+  </section>
+
+  <section id="books">
+    <div class="section-head">
+      <h2>Explore books</h2>
+      <span class="small" id="book-count"></span>
+    </div>
+    <div class="filters" id="filters">
+      <button class="secondary active" data-genre="All">All</button>
+      <button class="secondary" data-genre="Fiction">Fiction</button>
+      <button class="secondary" data-genre="Fantasy">Fantasy</button>
+      <button class="secondary" data-genre="Non-fiction">Non-fiction</button>
+      <button class="secondary" data-genre="Mystery">Mystery</button>
+    </div>
+    <div class="grid" id="book-list"></div>
+  </section>
+
+  <section class="panel" id="detail" hidden>
+    <div class="section-head">
+      <h2 id="detail-title">Reviews</h2>
+      <button class="secondary" id="close-detail">Close</button>
+    </div>
+    <div id="detail-summary" class="small"></div>
+    <div class="reviews" id="review-list"></div>
+  </section>
+
+  <section class="panel" id="add-review">
+    <h2>Add a book or write a review</h2>
+    <p>Already see the book on the site? Use the same title and author to add another review.</p>
+    <form id="review-form">
+      <div class="form-grid">
+        <div>
+          <label for="title">Book title *</label>
+          <input id="title" required maxlength="100" placeholder="e.g. The Hobbit">
+        </div>
+        <div>
+          <label for="author">Author *</label>
+          <input id="author" required maxlength="80" placeholder="e.g. J.R.R. Tolkien">
+        </div>
+      </div>
+      <label for="cover">Cover image URL (optional)</label>
+      <input id="cover" type="url" placeholder="Paste a public image URL">
+      <div class="form-grid">
+        <div>
+          <label for="genre">Genre</label>
+          <select id="genre">
+            <option>Fiction</option><option>Fantasy</option><option>Non-fiction</option>
+            <option>Mystery</option><option>Romance</option><option>Science fiction</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="rating">Your rating *</label>
+          <select id="rating">
+            <option value="5">5 — Loved it</option><option value="4">4 — Really good</option>
+            <option value="3">3 — It was okay</option><option value="2">2 — Not for me</option>
+            <option value="1">1 — Disappointing</option>
+          </select>
+        </div>
+      </div>
+      <label for="review">Your review *</label>
+      <textarea id="review" required maxlength="1500" placeholder="What did you think of the book? Would you recommend it?"></textarea>
+      <p><button class="primary" type="submit">Publish review</button></p>
+      <div class="notice" id="status" role="status">Demo version: reviews are saved only in this browser on this device.</div>
+    </form>
+  </section>
+</main>
+<footer>BookShelf — A community for readers, by readers.</footer>
+
+<script>
+const starterBooks = [
+  { id:"b1", title:"The Alchemist", author:"Paulo Coelho", genre:"Fiction",
+    cover:"https://covers.openlibrary.org/b/isbn/9780062315007-M.jpg",
+    reviews:[
+      {rating:4,text:"A thoughtful story about following your dreams. The simple writing makes its ideas easy to remember."},
+      {rating:5,text:"An inspiring read that makes you think about the journey as much as the destination."}
+    ]},
+  { id:"b2", title:"Harry Potter and the Philosopher's Stone", author:"J.K. Rowling", genre:"Fantasy",
+    cover:"https://covers.openlibrary.org/b/isbn/9780747532699-M.jpg",
+    reviews:[{rating:5,text:"A magical introduction to a world I wanted to keep exploring."}]},
+  { id:"b3", title:"Atomic Habits", author:"James Clear", genre:"Non-fiction",
+    cover:"https://covers.openlibrary.org/b/isbn/9780735211292-M.jpg",
+    reviews:[{rating:4,text:"Practical ideas about habits, explained in a very accessible way."}]},
+  { id:"b4", title:"The Hobbit", author:"J.R.R. Tolkien", genre:"Fantasy",
+    cover:"https://covers.openlibrary.org/b/isbn/9780547928227-M.jpg",
+    reviews:[{rating:5,text:"A fun adventure with a wonderful sense of discovery."}]}
+];
+
+let books;
+try {
+  books = JSON.parse(localStorage.getItem("bookshelf-books")) || starterBooks;
+} catch { books = starterBooks; }
+let activeGenre = "All";
+
+function saveBooks() {
+  localStorage.setItem("bookshelf-books", JSON.stringify(books));
+}
+function average(book) {
+  if (!book.reviews.length) return 0;
+  return book.reviews.reduce((sum, review) => sum + Number(review.rating), 0) / book.reviews.length;
+}
+function stars(number) {
+  const rounded = Math.round(number);
+  return "★".repeat(rounded) + "☆".repeat(5-rounded);
+}
+function renderBooks() {
+  const search = document.getElementById("search").value.trim().toLowerCase();
+  const filtered = books.filter(book =>
+    (activeGenre === "All" || book.genre === activeGenre) &&
+    (book.title.toLowerCase().includes(search) || book.author.toLowerCase().includes(search))
+  );
+  document.getElementById("book-count").textContent = `${filtered.length} book(s)`;
+  const list = document.getElementById("book-list");
+  list.innerHTML = "";
+  if (!filtered.length) {
+    list.textContent = "No books found. Try another search or add a review below.";
+    return;
+  }
+  filtered.forEach(book => {
+    const card = document.createElement("article");
+    card.className = "book-card";
+    const image = document.createElement("img");
+    image.className = "cover";
+    image.alt = `Cover of ${book.title}`;
+    image.src = book.cover || "";
+    image.onerror = () => { image.style.visibility = "hidden"; };
+    const info = document.createElement("div");
+    info.className = "book-info";
+    const title = document.createElement("h3");
+    title.textContent = book.title;
+    const author = document.createElement("div");
+    author.className = "author";
+    author.textContent = `by ${book.author}`;
+    const rating = document.createElement("div");
+    rating.className = "rating";
+    rating.textContent = book.reviews.length ? `${stars(average(book))} ${average(book).toFixed(1)}/5` : "Not rated yet";
+    const count = document.createElement("div");
+    count.className = "small";
+    count.textContent = `${book.reviews.length} review(s)`;
+    const button = document.createElement("button");
+    button.className = "secondary";
+    button.textContent = "Read reviews";
+    button.addEventListener("click", () => showReviews(book.id));
+    info.append(title, author, rating, count, button);
+    card.append(image, info);
+    list.append(card);
+  });
+}
+function showReviews(id) {
+  const book = books.find(item => item.id === id);
+  document.getElementById("detail").hidden = false;
+  document.getElementById("detail-title").textContent = book.title;
+  document.getElementById("detail-summary").textContent =
+    `by ${book.author} · ${book.reviews.length ? average(book).toFixed(1)+"/5 average rating" : "No ratings yet"}`;
+  const list = document.getElementById("review-list");
+  list.innerHTML = "";
+  if (!book.reviews.length) list.textContent = "No reviews yet. Be the first to review this book!";
+  book.reviews.forEach(review => {
+    const item = document.createElement("div");
+    item.className = "review";
+    const heading = document.createElement("strong");
+    heading.textContent = `${stars(Number(review.rating))} (${review.rating}/5)`;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = review.text;
+    item.append(heading, paragraph);
+    list.append(item);
+  });
+  document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+document.getElementById("search").addEventListener("input", renderBooks);
+document.getElementById("filters").addEventListener("click", event => {
+  const button = event.target.closest("button[data-genre]");
+  if (!button) return;
+  activeGenre = button.dataset.genre;
+  document.querySelectorAll("#filters button").forEach(item => item.classList.toggle("active", item === button));
+  renderBooks();
+});
+document.getElementById("close-detail").addEventListener("click", () => {
+  document.getElementById("detail").hidden = true;
+});
+
+document.getElementById("review-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const title = document.getElementById("title").value.trim();
+  const author = document.getElementById("author").value.trim();
+  const cover = document.getElementById("cover").value.trim();
+  const genre = document.getElementById("genre").value;
+  const rating = Number(document.getElementById("rating").value);
+  const text = document.getElementById("review").value.trim();
+  if (!title || !author || !text) return;
+
+  let book = books.find(item =>
+    item.title.toLowerCase() === title.toLowerCase() &&
+    item.author.toLowerCase() === author.toLowerCase()
+  );
+  if (!book) {
+    book = {id:"b"+Date.now(), title, author, genre, cover, reviews:[]};
+    books.unshift(book);
+  } else if (cover && !book.cover) {
+    book.cover = cover;
+  }
+  book.reviews.push({rating, text});
+  saveBooks();
+  document.getElementById("review-form").reset();
+  document.getElementById("status").textContent = "Your review was added to this browser's BookShelf!";
+  activeGenre = "All";
+  document.querySelectorAll("#filters button").forEach(item => item.classList.toggle("active", item.dataset.genre === "All"));
+  renderBooks();
+  showReviews(book.id);
+});
+
+renderBooks();
+</script>
+</body>
+</html>
